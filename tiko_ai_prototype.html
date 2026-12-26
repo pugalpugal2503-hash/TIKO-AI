@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071426">
+<title>TIKO AI</title>
+<style>
+:root{color-scheme:dark;--cyan:#55d9ff;--panel:#10243b;--muted:#9ab1c8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 25%,#12375a 0,#071426 48%,#030914 100%);color:#eef8ff;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center}
+main{width:min(100%,520px);padding:28px 20px 36px;display:flex;flex-direction:column;align-items:center}
+h1{letter-spacing:.22em;color:var(--cyan);font-size:28px;margin:12px 0 4px;text-shadow:0 0 18px #28bfff88}
+.sub{color:var(--muted);font-size:12px;letter-spacing:.18em}
+.orb{width:180px;height:180px;border:1px solid #55d9ff88;border-radius:50%;margin:38px 0 22px;display:grid;place-items:center;box-shadow:0 0 30px #24bfff33,inset 0 0 28px #24bfff22;position:relative}
+.orb:before,.orb:after{content:"";position:absolute;border:1px solid #55d9ff55;border-radius:50%;inset:12px}
+.orb:after{inset:27px;border-style:dashed}
+.orb span{font-size:42px;color:var(--cyan);text-shadow:0 0 20px var(--cyan)}
+.status{color:var(--muted);font-size:14px;margin-bottom:18px}
+button{border:0;border-radius:999px;padding:15px 24px;font-size:15px;font-weight:700;cursor:pointer}
+#mic{background:linear-gradient(135deg,#36c9ff,#1676db);color:#03111f;box-shadow:0 8px 28px #168ce955}
+#mic:disabled{opacity:.55}
+.panel{width:100%;background:#10243bcc;border:1px solid #55d9ff33;border-radius:18px;padding:16px;margin-top:24px}
+.label{font-size:11px;letter-spacing:.14em;color:var(--cyan);margin-bottom:8px}
+#heard,#reply{line-height:1.5;min-height:28px;overflow-wrap:anywhere}
+#reply{color:#d5e9f7}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>TIKO AI</h1>
+  <div class="sub">YOUR PERSONAL AI ASSISTANT</div>
+  <div class="orb"><span>✦</span></div>
+  <div class="status" id="status">Ready when you are</div>
+  <button id="mic">🎙️ TAP TO SPEAK</button>
+  <section class="panel">
+    <div class="label">YOU SAID</div>
+    <div id="heard">Your voice input will appear here.</div>
+  </section>
+  <section class="panel">
+    <div class="label">TIKO</div>
+    <div id="reply">Vanakkam! Naan TIKO. Microphone button press panni pesunga.</div>
+  </section>
+  <p class="note">Prototype 1: voice input + spoken replies. Internet AI brain and phone actions will be connected in later steps. Microphone access and browser language support are required.</p>
+</main>
+<script>
+const statusEl=document.getElementById('status');
+const heardEl=document.getElementById('heard');
+const replyEl=document.getElementById('reply');
+const mic=document.getElementById('mic');
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+function speak(text){
+  if(!('speechSynthesis' in window)){statusEl.textContent='Voice output is not supported in this browser.';return;}
+  speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang='ta-IN';
+  speechSynthesis.speak(utterance);
+}
+function respond(text){
+  const q=text.toLowerCase();
+  let answer;
+  if(q.includes('hello')||q.includes('வணக்கம்')||q.includes('vanakkam')) answer='Vanakkam! Naan TIKO. Enna help venum?';
+  else if(q.includes('time')||q.includes('மணி')) answer='Un phone-la irukkura time: '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  else if(q.includes('your name')||q.includes('உன் பெயர்')) answer='En peyar TIKO AI.';
+  else answer='Un message receive panniten. AI brain-ah next step-la connect pannuvom. Ippo naan basic prototype mode-la irukken.';
+  replyEl.textContent=answer;
+  speak(answer);
+}
+mic.addEventListener('click',()=>{
+  if(!SpeechRecognition){statusEl.textContent='Speech recognition not supported here. Try Chrome.';return;}
+  const recognition=new SpeechRecognition();
+  recognition.lang='ta-IN';
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  mic.disabled=true;
+  statusEl.textContent='Listening... Pesunga.';
+  recognition.onresult=(event)=>{
+    const text=event.results[0][0].transcript;
+    heardEl.textContent=text;
+    statusEl.textContent='Thinking...';
+    respond(text);
+    statusEl.textContent='Ready when you are';
+  };
+  recognition.onerror=(event)=>{statusEl.textContent='Mic issue: '+event.error+'. Check permission and try again.';};
+  recognition.onend=()=>{mic.disabled=false;if(statusEl.textContent==='Listening... Pesunga.')statusEl.textContent='Ready when you are';};
+  recognition.start();
+});
+</script>
+</body>
+</html>
